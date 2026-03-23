@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台灣即時天氣查詢</title>
+    <style>
+        /* 你的 CSS 部分 */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; justify-content: center; padding-top: 50px; background: #f0f2f5; }
+        #app { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 350px; text-align: center; }
+        h1 { color: #333; font-size: 1.5rem; margin-bottom: 1.5rem; }
+        input { padding: 10px; width: 60%; border: 1px solid #ddd; border-radius: 6px; outline: none; }
+        input:focus { border-color: #007bff; }
+        button { padding: 10px 16px; background: #007bff; color: white; border: none; border-radius: 6px; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #0056b3; }
+        #weatherResult { margin-top: 25px; border-top: 2px solid #f0f2f5; padding-top: 15px; min-height: 100px; }
+        .weather-info { text-align: left; background: #f8f9fa; padding: 15px; border-radius: 8px; }
+        .loading { color: #888; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <h1>即時天氣查詢</h1>
+    <input type="text" id="cityInput" placeholder="例如：臺北市">
+    <button id="searchBtn">查詢</button>
+    
+    <div id="weatherResult">
+        <p style="color: #aaa;">請輸入縣市名稱開始查詢</p>
+    </div>
+</div>
+
+<script>
+    // 請在此處填入你從氣象署取得的 API 授權碼
+    const apiKey = 'CWA-6108F79A-E43D-4462-8685-F9A795733E5F'; 
+    const btn = document.querySelector('#searchBtn');
+    const resultDiv = document.querySelector('#weatherResult');
+
+    btn.addEventListener('click', () => {
+        const city = document.querySelector('#cityInput').value.trim();
+        if (!city) {
+            alert('請輸入縣市名稱');
+            return;
+        }
+        getWeather(city);
+    });
+
+    async function getWeather(city) {
+        // 顯示載入中狀態 (資工人的 UX 細節)
+        resultDiv.innerHTML = '<p class="loading">查詢中，請稍候...</p>';
+
+        // 氣象署「一般天氣預報-今明36小時」API URL
+        const url = `https://opendata.cwa.gov.tw/api/v1/rest/datastore/F-C0032-001?Authorization=${apiKey}&locationName=${encodeURIComponent(city)}`;
+
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+
+            // 檢查是否有回傳資料
+            if (data.records.location.length === 0) {
+                resultDiv.innerHTML = '<p style="color:red;">找不到該縣市，請確認名稱（如：臺北市）</p>';
+                return;
+            }
+
+            const locationData = data.records.location[0];
+            const weatherElements = locationData.weatherElement;
+
+            // 解析氣象署特定的資料格式
+            const wx = weatherElements[0].time[0].parameter.parameterName;      // 天氣現象
+            const pop = weatherElements[1].time[0].parameter.parameterName;     // 降雨機率
+            const minT = weatherElements[2].time[0].parameter.parameterName;    // 最低溫
+            const maxT = weatherElements[4].time[0].parameter.parameterName;    // 最高溫
+
+            // 渲染畫面
+            resultDiv.innerHTML = `
+                <div class="weather-info">
+                    <h2 style="margin-top:0;">${locationData.locationName}</h2>
+                    <p><strong>預報狀態：</strong>${wx}</p>
+                    <p><strong>氣溫：</strong>${minT}°C - ${maxT}°C</p>
+                    <p><strong>降雨機率：</strong>${pop}%</p>
+                </div>
+            `;
+        } catch (error) {
+            console.error('Fetch Error:', error);
+            resultDiv.innerHTML = '<p style="color:red;">網路錯誤或 API Key 失效</p>';
+        }
+    }
+</script>
+
+</body>
+</html>
